@@ -7,10 +7,21 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 import app.models  # noqa: F401
+from app.core.config import settings
+from app.core.rate_limit import analysis_limiter
 from app.database.connection import Base, get_db
 from app.main import app
 
 SAMPLES = Path(__file__).resolve().parent.parent / "samples"
+
+
+@pytest.fixture(autouse=True)
+def isolate_settings(monkeypatch):
+    """Chaque test part sans cle IA (mode demo) et avec un limiteur vide."""
+    monkeypatch.setattr(settings, "groq_api_key", "")
+    analysis_limiter.reset()
+    yield
+    analysis_limiter.reset()
 
 
 @pytest.fixture()
@@ -54,3 +65,15 @@ def vulnerable_code():
 @pytest.fixture()
 def clean_code():
     return (SAMPLES / "clean.py").read_text(encoding="utf-8")
+
+
+@pytest.fixture()
+def second_headers(client):
+    client.post(
+        "/api/auth/register",
+        json={"username": "autre", "email": "autre@example.com", "password": "StrongPass123"},
+    )
+    res = client.post(
+        "/api/auth/login", data={"username": "autre@example.com", "password": "StrongPass123"}
+    )
+    return {"Authorization": f"Bearer {res.json()['access_token']}"}

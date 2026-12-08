@@ -32,4 +32,9 @@ app.include_router(analysis.router)
 
 @app.get("/api/health", tags=["health"])
 def health():
-    return {"status": "ok", "app": settings.app_name}
+    # ai_mode: "live" si une cle Groq est configuree, sinon "demo" (le front peut afficher un bandeau)
+    return {
+        "status": "ok",
+        "app": settings.app_name,
+        "ai_mode": "live" if settings.groq_api_key else "demo",
+    }
