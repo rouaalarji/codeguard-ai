@@ -1,0 +1,75 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  /* Fonds: bleu nuit / anthracite */
+  --color-ink-950: #080b16;
+  --color-ink-900: #0d1220;
+  --color-ink-850: #111729;
+  --color-ink-800: #161d33;
+  --color-ink-700: #1f2847;
+  --color-ink-600: #2b3659;
+  --color-line: #232c4a;
+
+  /* Accents violet / bleu */
+  --color-brand-300: #c4b5fd;
+  --color-brand-400: #a78bfa;
+  --color-brand-500: #8b5cf6;
+  --color-brand-600: #7c3aed;
+  --color-azure-400: #60a5fa;
+  --color-azure-500: #3b82f6;
+
+  --animate-fade-up: fade-up 0.45s ease-out both;
+  --animate-fade-in: fade-in 0.3s ease-out both;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
+:root { color-scheme: dark; }
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: #e6e9f5;
+  background-color: var(--color-ink-950);
+  background-image:
+    radial-gradient(60rem 30rem at 85% -10%, rgb(139 92 246 / 0.12), transparent 60%),
+    radial-gradient(50rem 28rem at -10% 110%, rgb(59 130 246 / 0.10), transparent 60%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection { background: rgb(139 92 246 / 0.4); }
+
+* { scrollbar-width: thin; scrollbar-color: var(--color-ink-600) transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ---- Lignes surlignees dans l'editeur Monaco (page Resultats) ---- */
+.cg-line-critical { background: rgb(244 63 94 / 0.20); }
+.cg-line-high { background: rgb(249 115 22 / 0.17); }
+.cg-line-medium { background: rgb(245 158 11 / 0.14); }
+.cg-line-low { background: rgb(56 189 248 / 0.12); }
+.cg-line-flash { background: rgb(139 92 246 / 0.35) !important; }
+
+.cg-glyph-critical, .cg-glyph-high, .cg-glyph-medium, .cg-glyph-low {
+  margin-left: 4px; width: 8px !important; height: 8px !important; border-radius: 9999px; top: 6px;
+}
+.cg-glyph-critical { background: #f43f5e; }
+.cg-glyph-high { background: #f97316; }
+.cg-glyph-medium { background: #f59e0b; }
+.cg-glyph-low { background: #38bdf8; }

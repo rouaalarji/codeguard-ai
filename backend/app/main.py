@@ -1,12 +1,15 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 import app.models  # noqa: F401  (enregistre les tables)
-from app.api import analysis, auth
+from app.api import analysis, auth, dashboard, github
 from app.core.config import settings
 from app.database.connection import Base, engine
+from app.services.github_service import GitHubError
 
 
 @asynccontextmanager
@@ -28,6 +31,22 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(analysis.router)
+app.include_router(dashboard.router)
+app.include_router(github.router)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(_: Request, exc: RequestValidationError):
+    # Par defaut FastAPI renvoie aussi la valeur recue ("input"): on ne veut JAMAIS renvoyer
+    # (ni laisser dans des journaux) un mot de passe ou un token mal forme.
+    errors = [{"loc": e.get("loc"), "msg": e.get("msg"), "type": e.get("type")} for e in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": errors})
+
+
+@app.exception_handler(GitHubError)
+async def github_error_handler(_: Request, exc: GitHubError):
+    # `code` permet au frontend de reagir (ex: not_connected, consent_required)
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail, "code": exc.code})
 
 
 @app.get("/api/health", tags=["health"])

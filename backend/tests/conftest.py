@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -8,9 +9,10 @@ from sqlalchemy.pool import StaticPool
 
 import app.models  # noqa: F401
 from app.core.config import settings
-from app.core.rate_limit import analysis_limiter
+from app.core.rate_limit import analysis_limiter, github_limiter
 from app.database.connection import Base, get_db
 from app.main import app
+from app.services import github_service
 
 SAMPLES = Path(__file__).resolve().parent.parent / "samples"
 
@@ -19,9 +21,18 @@ SAMPLES = Path(__file__).resolve().parent.parent / "samples"
 def isolate_settings(monkeypatch):
     """Chaque test part sans cle IA (mode demo) et avec un limiteur vide."""
     monkeypatch.setattr(settings, "groq_api_key", "")
+    monkeypatch.setattr(settings, "github_token_encryption_key", "")
+
+    def no_network(request):
+        raise AssertionError(f"Appel reseau reel interdit dans les tests: {request.url}")
+
+    # Aucun test ne doit contacter GitHub pour de vrai (les tests GitHub installent un faux serveur)
+    monkeypatch.setattr(github_service, "HTTP_TRANSPORT", httpx.MockTransport(no_network))
     analysis_limiter.reset()
+    github_limiter.reset()
     yield
     analysis_limiter.reset()
+    github_limiter.reset()
 
 
 @pytest.fixture()

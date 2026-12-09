@@ -22,6 +22,18 @@ class Settings(BaseSettings):
     ai_max_chars: int = 30_000  # au-dela, l'IA est ignoree (cout/limites du modele)
     ai_output_language: str = "francais"
 
+    # --- GitHub (lecture seule) ---
+    github_api_base: str = "https://api.github.com"  # fixe: jamais choisi par l'utilisateur
+    # Cle Fernet (python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())").
+    # Si vide, une cle est derivee de SECRET_KEY (changer SECRET_KEY obligera a reconnecter GitHub).
+    github_token_encryption_key: str = ""
+    github_timeout_seconds: int = 20
+    github_rate_limit: int = 60  # appels GitHub par utilisateur et par fenetre
+    github_rate_window_seconds: int = 60
+    github_connect_rate_limit: int = 5  # essais de connexion par 10 minutes
+    github_max_pr_files: int = 300
+    github_max_tree_files: int = 2000
+
     # --- Limitation de debit (par utilisateur) ---
     analysis_rate_limit: int = 10
     analysis_rate_window_seconds: int = 600

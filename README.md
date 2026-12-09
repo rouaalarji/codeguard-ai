@@ -10,7 +10,17 @@ Plateforme de revue de code avec IA + analyse statique (Ruff, Bandit).
 - [x] Jour 5: analyse complete sauvegardee, scores, historique (list / detail / delete), upload
 - [x] Jour 6: securite (validation des fichiers, anti path traversal, limitation de debit)
 - [x] Jour 7: 73 tests Pytest (outils statiques, IA simulee, API, validation)
-- [ ] Semaine 2: frontend React
+- [x] Jour 8: frontend Vite + React + TypeScript + Tailwind, theme sombre, sidebar
+- [x] Jour 9: pages Login / Register, routes protegees, Axios + JWT
+- [x] Jour 10: page Nouvelle analyse (Monaco, upload, choix du langage, option IA)
+- [x] Jour 11: page Resultats (scores, lignes surlignees, cartes de problemes, filtres)
+- [x] Jour 12: comparaison original / corrige (diff cote a cote) + bouton Copier
+- [x] Jour 13: page Historique (recherche, filtre par langage, suppression avec confirmation, pagination)
+- [x] Jour 14: Dashboard (cartes, graphiques Recharts, langages) + `GET /api/dashboard/stats`
+- [x] Jour 15: connexion GitHub par token (verifie, chiffre, jamais renvoye au frontend)
+- [x] Jour 16: depots, fichiers analysables, analyse d'un fichier (consentement pour les depots prives)
+- [x] Jour 17: liste des Pull Requests + fichiers modifies et diff
+- [ ] Jours 18-21: analyse d'une Pull Request, pages GitHub, rapports Markdown/PDF, parametres
 
 ## Lancer (avec Docker)
 ```bash
@@ -29,9 +39,19 @@ export DATABASE_URL=sqlite:///./dev.db               # Windows PowerShell: $env:
 uvicorn app.main:app --reload
 ```
 
+## Frontend (developpement)
+Prerequis: Node.js 20 ou plus recent. Le backend doit tourner sur http://localhost:8000.
+```bash
+cd frontend
+npm install
+npm run dev          # http://localhost:5173 (les appels /api sont envoyes au backend par un proxy)
+```
+Autres commandes: `npm test` (58 tests), `npm run build`, `npm run typecheck`.
+
 ## Tests
 ```bash
-cd backend && pytest -q
+cd backend && pytest -q      # 131 tests
+cd frontend && npm test      # 58 tests
 ```
 
 ## Endpoints (Jours 1-7)
@@ -44,6 +64,14 @@ cd backend && pytest -q
 | POST | /api/analysis/static | Analyse statique seule, sans sauvegarde |
 | GET | /api/analysis | Historique (limit, offset) |
 | GET / DELETE | /api/analysis/{id} | Detail / suppression |
+| POST | /api/github/connect | Connecte GitHub avec un token (verifie puis chiffre) |
+| GET / DELETE | /api/github/status, /api/github/connection | Etat de la connexion / deconnexion |
+| GET | /api/github/repositories | Depots accessibles (pagination) |
+| GET | /api/github/repositories/{owner}/{repo}/files | Fichiers de code analysables |
+| POST | /api/github/repositories/{owner}/{repo}/analyze | Analyse un fichier d'un depot |
+| GET | /api/github/pull-requests/{owner}/{repo} | Pull Requests (`state`, pagination) |
+| GET | /api/github/pull-requests/{owner}/{repo}/{number}/files | Fichiers modifies (+ `include_patch`) |
+| GET | /api/dashboard/stats | Statistiques du tableau de bord (`days` de 7 a 90) |
 | GET | /api/health | Etat + `ai_mode` (live ou demo) |
 
 ## Mode IA et mode demo
@@ -67,3 +95,18 @@ cd backend && pytest -q
 ## Changer le schema de base de donnees
 Le projet cree les tables automatiquement (pas d'Alembic pour l'instant). Apres une
 modification des modeles, repars d'une base vide: `docker compose down -v`.
+
+## Integration GitHub (lecture seule)
+Cree un **token fine-grained** (GitHub > Settings > Developer settings > Personal access tokens >
+Fine-grained tokens) avec: acces aux depots voulus, **Contents: Read-only**, **Pull requests: Read-only**
+(Metadata est ajoute automatiquement). Pas de droit d'ecriture.
+
+Securite:
+- Le token est verifie aupres de GitHub, puis **chiffre (Fernet)** avant stockage. Il n'est jamais renvoye
+  par l'API, jamais journalise, et n'apparait dans aucun message d'erreur.
+- Cle de chiffrement: `GITHUB_TOKEN_ENCRYPTION_KEY` (sinon derivee de `SECRET_KEY`).
+- L'URL de GitHub est fixe; owner, repo, ref et chemins sont valides avant d'etre utilises.
+- Un token GitHub refuse n'est jamais renvoye en 401 (le frontend croirait la session expiree): 409.
+- **Depot prive + IA externe = consentement explicite** (`consent_external_ai`), sinon 409 `consent_required`.
+- Un token classique avec le droit d'ecriture (`repo`...) declenche un avertissement.
+- Limitation de debit: 60 appels GitHub/minute et 5 essais de connexion/10 min par utilisateur.

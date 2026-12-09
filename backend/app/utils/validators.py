@@ -90,3 +90,23 @@ def decode_upload(raw: bytes, max_bytes: int) -> str:
     except UnicodeDecodeError as exc:
         raise ValidationError("Le fichier doit etre encode en UTF-8.", 415) from exc
     return validate_code_text(text, max_bytes)
+
+
+def validate_repo_path(path: str) -> str:
+    """Chemin d'un fichier dans un depot GitHub: relatif, sans '..', sans caracteres dangereux."""
+    value = (path or "").strip()
+    if not value or len(value) > 500:
+        raise ValidationError("Chemin de fichier invalide.")
+    if value.startswith("/") or "\\" in value or "\x00" in value or "//" in value:
+        raise ValidationError("Chemin de fichier invalide.")
+    if any(part in ("", ".", "..") for part in value.split("/")):
+        raise ValidationError("Chemin de fichier invalide (segments '.' ou '..' interdits).")
+    return value
+
+
+def validate_ref(ref: str) -> str:
+    """Nom de branche, tag ou SHA."""
+    value = (ref or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9._/-]{1,200}", value) or ".." in value or value.startswith("/"):
+        raise ValidationError("Reference Git invalide.")
+    return value

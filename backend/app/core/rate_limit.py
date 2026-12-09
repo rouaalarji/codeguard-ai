@@ -40,11 +40,20 @@ class SlidingWindowLimiter:
 
 
 analysis_limiter = SlidingWindowLimiter()
+github_limiter = SlidingWindowLimiter()
 
 
 def analysis_rate_limit(user: User = Depends(get_current_user)) -> User:
     """Dependance FastAPI: authentifie l'utilisateur ET limite ses analyses."""
     analysis_limiter.hit(
         str(user.id), settings.analysis_rate_limit, settings.analysis_rate_window_seconds
+    )
+    return user
+
+
+def github_rate_limit(user: User = Depends(get_current_user)) -> User:
+    """Limite les appels GitHub par utilisateur (protege aussi le quota de l'API GitHub)."""
+    github_limiter.hit(
+        f"api:{user.id}", settings.github_rate_limit, settings.github_rate_window_seconds
     )
     return user

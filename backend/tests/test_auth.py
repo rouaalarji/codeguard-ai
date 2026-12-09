@@ -54,3 +54,10 @@ def test_me_without_token(client):
 def test_me_with_fake_token(client):
     res = client.get("/api/auth/me", headers={"Authorization": "Bearer faux.token.ici"})
     assert res.status_code == 401
+
+
+def test_validation_errors_never_echo_secrets(client):
+    res = client.post("/api/auth/register", json={**USER, "password": "SecretPw"[:7]})
+    assert res.status_code == 422
+    assert "SecretP" not in res.text and '"input"' not in res.text
+    assert res.json()["detail"][0]["loc"][-1] == "password"  # le champ fautif reste indique
