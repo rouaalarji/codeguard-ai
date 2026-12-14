@@ -5,7 +5,9 @@ import { FileDropzone } from "../components/analysis/FileDropzone";
 import { Alert } from "../components/common/Alert";
 import { Button } from "../components/common/Button";
 import { PageHeader } from "../components/common/PageHeader";
+import { Switch } from "../components/common/Switch";
 import { CodeEditor } from "../components/editor/CodeEditor";
+import { usePreferences } from "../hooks/usePreferences";
 import { byteLength } from "../lib/format";
 import {
   EXTENSION_TO_LANGUAGE,
@@ -29,7 +31,8 @@ export default function NewAnalysis() {
   const [code, setCode] = useState("");
   const [language, setLanguage] = useState<Language>("python");
   const [projectName, setProjectName] = useState("");
-  const [useAi, setUseAi] = useState(true);
+  const { useAiByDefault } = usePreferences();
+  const [useAi, setUseAi] = useState(useAiByDefault);
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [health, setHealth] = useState<HealthInfo | null>(null);
@@ -124,8 +127,8 @@ export default function NewAnalysis() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <section className="min-w-0 rounded-2xl border border-line bg-ink-900/80 p-4 sm:p-5">
-          <div role="tablist" aria-label="Source du code" className="mb-4 inline-flex rounded-xl bg-ink-850 p-1 ring-1 ring-inset ring-line">
+        <section className="min-w-0 rounded-xl border border-line bg-surface shadow-card p-4 sm:p-5">
+          <div role="tablist" aria-label="Source du code" className="mb-4 inline-flex rounded-lg bg-surface-3 p-0.5">
             {(Object.keys(TAB_LABELS) as Tab[]).map((t) => (
               <button
                 key={t}
@@ -134,7 +137,7 @@ export default function NewAnalysis() {
                 aria-selected={tab === t}
                 onClick={() => setTab(t)}
                 className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
-                  tab === t ? "bg-ink-600 text-white" : "text-slate-400 hover:text-white"
+                  tab === t ? "bg-surface text-fg shadow-card" : "text-fg-muted hover:text-fg"
                 }`}
               >
                 {TAB_LABELS[t]}
@@ -149,8 +152,8 @@ export default function NewAnalysis() {
               <FileDropzone file={file} onFile={handleFile} accept={Object.keys(EXTENSION_TO_LANGUAGE).join(",")} />
               {fileError && <Alert tone="error">{fileError}</Alert>}
               {file && effectiveLanguage && (
-                <p className="text-sm text-slate-400">
-                  Langage détecté : <span className="font-medium text-slate-200">{languageLabel(effectiveLanguage)}</span>
+                <p className="text-sm text-fg-muted">
+                  Langage détecté : <span className="font-medium text-fg">{languageLabel(effectiveLanguage)}</span>
                 </p>
               )}
             </div>
@@ -158,10 +161,10 @@ export default function NewAnalysis() {
         </section>
 
         <aside className="space-y-5 lg:sticky lg:top-8 lg:self-start">
-          <div className="space-y-4 rounded-2xl border border-line bg-ink-900/80 p-5">
+          <div className="space-y-4 rounded-xl border border-line bg-surface shadow-card p-5">
             <div>
-              <label htmlFor="project" className="mb-1.5 block text-sm font-medium text-slate-300">
-                Nom du projet <span className="font-normal text-slate-500">(facultatif)</span>
+              <label htmlFor="project" className="mb-1.5 block text-sm font-medium text-fg-muted">
+                Nom du projet <span className="font-normal text-fg-subtle">(facultatif)</span>
               </label>
               <input
                 id="project"
@@ -169,20 +172,20 @@ export default function NewAnalysis() {
                 maxLength={200}
                 onChange={(e) => setProjectName(e.target.value)}
                 placeholder="ex. API de paiement"
-                className="w-full rounded-xl border border-line bg-ink-850 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-brand-500/60 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+                className="w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 shadow-card text-sm text-fg placeholder:text-fg-subtle focus:border-accent-ring focus:outline-none focus:ring-2 focus:ring-accent-ring/30"
               />
             </div>
 
             {tab === "paste" && (
               <div>
-                <label htmlFor="language" className="mb-1.5 block text-sm font-medium text-slate-300">
+                <label htmlFor="language" className="mb-1.5 block text-sm font-medium text-fg-muted">
                   Langage
                 </label>
                 <select
                   id="language"
                   value={language}
                   onChange={(e) => setLanguage(e.target.value as Language)}
-                  className="w-full rounded-xl border border-line bg-ink-850 px-3.5 py-2.5 text-sm text-white focus:border-brand-500/60 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+                  className="w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 shadow-card text-sm text-fg focus:border-accent-ring focus:outline-none focus:ring-2 focus:ring-accent-ring/30"
                 >
                   {LANGUAGES.map((l) => (
                     <option key={l.value} value={l.value}>
@@ -193,10 +196,10 @@ export default function NewAnalysis() {
               </div>
             )}
 
-            <div className="flex items-start justify-between gap-4 rounded-xl bg-ink-850 p-3.5 ring-1 ring-inset ring-line">
+            <div className="flex items-start justify-between gap-4 rounded-xl bg-surface-2 p-3.5 ring-1 ring-inset ring-line">
               <div className="min-w-0">
-                <p id="ai-label" className="text-sm font-medium text-white">Utiliser l'IA</p>
-                <p id="ai-desc" className="mt-1 text-xs leading-relaxed text-slate-400">
+                <p id="ai-label" className="text-sm font-medium text-fg">Utiliser l'IA</p>
+                <p id="ai-desc" className="mt-1 text-xs leading-relaxed text-fg-muted">
                   {demo
                     ? "Mode démo : pas de clé IA, recommandations prédéfinies."
                     : useAi
@@ -204,21 +207,7 @@ export default function NewAnalysis() {
                       : "Analyse statique seulement : le code ne quitte pas ton serveur."}
                 </p>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={useAi}
-                aria-labelledby="ai-label"
-                aria-describedby="ai-desc"
-                onClick={() => setUseAi((v) => !v)}
-                className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400 ${
-                  useAi ? "bg-brand-600" : "bg-ink-600"
-                }`}
-              >
-                <span
-                  className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${useAi ? "left-[22px]" : "left-0.5"}`}
-                />
-              </button>
+              <Switch checked={useAi} onChange={setUseAi} labelledBy="ai-label" describedBy="ai-desc" />
             </div>
 
             {blocker && <Alert tone="warning">{blocker}</Alert>}
@@ -228,14 +217,14 @@ export default function NewAnalysis() {
               {loading ? "Analyse en cours…" : "Lancer l'analyse"}
             </Button>
             {loading && (
-              <p className="text-center text-xs text-slate-500" role="status">
+              <p className="text-center text-xs text-fg-subtle" role="status">
                 Avec l'IA, cela peut prendre jusqu'à une minute.
               </p>
             )}
           </div>
 
-          <p className="flex items-start gap-2 px-1 text-xs leading-relaxed text-slate-500">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-500/80" aria-hidden="true" />
+          <p className="flex items-start gap-2 px-1 text-xs leading-relaxed text-fg-subtle">
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-tone-green" aria-hidden="true" />
             Ton code est analysé de façon statique : il n'est jamais exécuté.
           </p>
         </aside>

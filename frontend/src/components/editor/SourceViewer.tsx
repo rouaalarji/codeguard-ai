@@ -1,11 +1,13 @@
 import Editor from "@monaco-editor/react";
+import "./monaco-setup";
 import type { OnMount } from "@monaco-editor/react";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from "react";
 import { FullPageSpinner } from "../common/Spinner";
 import { monacoLanguage } from "../../lib/languages";
 import { SEVERITIES } from "../../lib/severity";
 import type { Finding, Severity } from "../../types";
-import { defineTheme, THEME_NAME } from "./theme";
+import { useTheme } from "../../hooks/useTheme";
+import { defineThemes, monacoTheme } from "./theme";
 
 export interface SourceViewerHandle {
   /** Fait defiler jusqu'a la ligne et la fait clignoter. */
@@ -42,6 +44,7 @@ export const SourceViewer = forwardRef<SourceViewerHandle, SourceViewerProps>(fu
   { code, language, findings, height = "100%" },
   ref,
 ) {
+  const { resolved } = useTheme();
   const editorRef = useRef<Editor | null>(null);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -89,13 +92,13 @@ export const SourceViewer = forwardRef<SourceViewerHandle, SourceViewerProps>(fu
   }));
 
   return (
-    <div className="h-full overflow-hidden rounded-xl border border-line bg-[#0b1020]">
+    <div className="h-full overflow-hidden rounded-xl border border-line bg-code shadow-card">
       <Editor
         height={height}
         language={monacoLanguage(language)}
         value={code}
-        theme={THEME_NAME}
-        beforeMount={defineTheme}
+        theme={monacoTheme(resolved)}
+        beforeMount={defineThemes}
         onMount={(editor) => {
           editorRef.current = editor;
           applyDecorations();

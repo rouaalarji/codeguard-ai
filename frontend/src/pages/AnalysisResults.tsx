@@ -1,4 +1,4 @@
-import { ArrowLeft, Plus, Sparkles } from "lucide-react";
+import { ArrowLeft, FileText, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AiModeBadge } from "../components/analysis/AiModeBadge";
@@ -6,8 +6,9 @@ import { IssueList } from "../components/analysis/IssueList";
 import { SeverityCounts } from "../components/analysis/SeverityCounts";
 import { ScoreGauge } from "../components/charts/ScoreGauge";
 import { Alert } from "../components/common/Alert";
-import { Button } from "../components/common/Button";
+import { ButtonLink } from "../components/common/Button";
 import { FullPageSpinner } from "../components/common/Spinner";
+import { ReportMenu } from "../components/reports/ReportMenu";
 import { SourceViewer } from "../components/editor/SourceViewer";
 import type { SourceViewerHandle } from "../components/editor/SourceViewer";
 import { formatDate } from "../lib/format";
@@ -50,7 +51,7 @@ export default function AnalysisResults() {
     return (
       <div className="space-y-4">
         <Alert tone="error">{error}</Alert>
-        <Link to="/" className="inline-flex items-center gap-2 text-sm text-brand-300 hover:text-brand-400">
+        <Link to="/" className="inline-flex items-center gap-2 text-sm text-accent-text hover:text-accent-hover">
           <ArrowLeft className="size-4" aria-hidden="true" /> Retour au tableau de bord
         </Link>
       </div>
@@ -62,26 +63,27 @@ export default function AnalysisResults() {
 
   return (
     <div className="animate-fade-up">
-      <Link to="/" className="mb-4 inline-flex items-center gap-2 text-sm text-slate-400 transition hover:text-white">
+      <Link to="/" className="mb-4 inline-flex items-center gap-2 text-sm text-fg-muted transition hover:text-fg">
         <ArrowLeft className="size-4" aria-hidden="true" /> Tableau de bord
       </Link>
 
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-semibold tracking-tight text-white">{analysis.project_name}</h1>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-slate-400">
-            <span className="rounded-md bg-ink-800 px-2 py-0.5 text-xs font-medium text-slate-200 ring-1 ring-line">
+          <h1 className="truncate text-2xl font-semibold tracking-tight text-fg">{analysis.project_name}</h1>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-fg-muted">
+            <span className="rounded-md bg-surface-2 px-2 py-0.5 text-xs font-medium text-fg ring-1 ring-line">
               {languageLabel(analysis.language)}
             </span>
             <span>{formatDate(analysis.created_at)}</span>
             <AiModeBadge mode={analysis.ai_mode} />
           </div>
         </div>
-        <Link to="/analysis/new">
-          <Button variant="secondary" icon={<Plus className="size-4" />}>
+        <div className="flex flex-wrap items-center gap-2">
+          <ReportMenu kind="analysis" id={analysis.id} />
+          <ButtonLink to="/analysis/new" variant="secondary" icon={<Plus className="size-4" />}>
             Nouvelle analyse
-          </Button>
-        </Link>
+          </ButtonLink>
+        </div>
       </div>
 
       <div className="mb-6 space-y-3">
@@ -100,9 +102,9 @@ export default function AnalysisResults() {
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <ScoreGauge label="Score de qualité" score={analysis.quality_score} />
         <ScoreGauge label="Score de sécurité" score={analysis.security_score} hint="problèmes de sécurité pondérés" />
-        <div className="rounded-2xl border border-line bg-ink-900/80 p-5 sm:col-span-2 xl:col-span-1">
-          <p className="text-sm font-medium text-white">Problèmes détectés</p>
-          <p className="mt-1 text-3xl font-semibold tabular-nums text-white">{analysis.total_issues}</p>
+        <div className="rounded-xl border border-line bg-surface shadow-card p-5 sm:col-span-2 xl:col-span-1">
+          <p className="text-sm font-medium text-fg">Problèmes détectés</p>
+          <p className="mt-1 text-3xl font-semibold tabular-nums text-fg">{analysis.total_issues}</p>
           <div className="mt-3">
             <SeverityCounts counts={analysis.severity_counts} />
           </div>
@@ -110,11 +112,11 @@ export default function AnalysisResults() {
       </div>
 
       {analysis.summary && (
-        <section className="mb-6 rounded-2xl border border-brand-500/20 bg-brand-500/5 p-5" aria-label="Résumé de l'IA">
-          <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-brand-300">
-            <Sparkles className="size-4" aria-hidden="true" /> Résumé de l'IA
+        <section className="mb-6 rounded-2xl border border-accent-ring/50 bg-accent-soft p-5" aria-label="Résumé de l'IA">
+          <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-accent-text">
+            <FileText className="size-4" aria-hidden="true" /> Résumé de l'IA
           </h2>
-          <p className="whitespace-pre-line text-sm leading-relaxed text-slate-300">{analysis.summary}</p>
+          <p className="whitespace-pre-line text-sm leading-relaxed text-fg-muted">{analysis.summary}</p>
         </section>
       )}
 

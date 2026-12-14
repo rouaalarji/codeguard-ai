@@ -15,7 +15,7 @@ export function TextField({ label, error, type = "text", className = "", ...rest
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-slate-300">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-fg">
         {label}
       </label>
       <div className="relative">
@@ -24,10 +24,10 @@ export function TextField({ label, error, type = "text", className = "", ...rest
           type={isPassword && visible ? "text" : type}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className={`w-full rounded-xl border bg-ink-850 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 transition focus:outline-none focus:ring-2 ${
+          className={`w-full rounded-lg border bg-surface px-3.5 py-2.5 text-sm text-fg shadow-card placeholder:text-fg-subtle transition focus:outline-none focus:ring-2 ${
             error
-              ? "border-rose-500/60 focus:ring-rose-500/40"
-              : "border-line focus:border-brand-500/60 focus:ring-brand-500/30"
+              ? "border-tone-red focus:ring-tone-red/30"
+              : "border-line focus:border-accent-ring focus:ring-accent-ring/30"
           } ${isPassword ? "pr-11" : ""} ${className}`}
           {...rest}
         />
@@ -36,14 +36,14 @@ export function TextField({ label, error, type = "text", className = "", ...rest
             type="button"
             onClick={() => setVisible((v) => !v)}
             aria-label={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 hover:text-white"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-fg-muted hover:text-fg"
           >
             {visible ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
           </button>
         )}
       </div>
       {error && (
-        <p id={errorId} className="mt-1.5 text-xs text-rose-400">
+        <p id={errorId} className="mt-1.5 text-xs text-tone-red-text">
           {error}
         </p>
       )}

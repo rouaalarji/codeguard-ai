@@ -8,6 +8,10 @@ export function formatDate(value: string): string {
   return parseDate(value).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" });
 }
 
+export function formatDay(value: string): string {
+  return parseDate(value).toLocaleDateString("fr-FR", { dateStyle: "long" });
+}
+
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} o`;
   return `${(bytes / 1024).toFixed(1)} Ko`;

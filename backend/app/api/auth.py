@@ -19,7 +19,7 @@ def register(data: UserCreate, db: Session = Depends(get_db)):
         select(User).where(or_(User.email == email, User.username == data.username))
     )
     if exists:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Email ou nom d'utilisateur deja utilise")
+        raise HTTPException(status.HTTP_409_CONFLICT, "Email ou nom d'utilisateur déjà utilisé")
     user = User(username=data.username, email=email, hashed_password=hash_password(data.password))
     db.add(user)
     db.commit()

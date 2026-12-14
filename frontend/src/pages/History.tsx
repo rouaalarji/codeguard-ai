@@ -1,9 +1,9 @@
-import { Plus, Search } from "lucide-react";
+import { ArrowRight, Plus, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnalysisTable } from "../components/analysis/AnalysisTable";
 import { Alert } from "../components/common/Alert";
-import { Button } from "../components/common/Button";
+import { Button, ButtonLink } from "../components/common/Button";
 import { PageHeader } from "../components/common/PageHeader";
 import { FullPageSpinner } from "../components/common/Spinner";
 import { languageLabel } from "../lib/languages";
@@ -76,9 +76,9 @@ export default function History() {
         title="Historique"
         subtitle="Retrouve, rouvre et supprime tes analyses."
         actions={
-          <Link to="/analysis/new">
-            <Button icon={<Plus className="size-4" />}>Nouvelle analyse</Button>
-          </Link>
+          <ButtonLink to="/analysis/new" icon={<Plus className="size-4" />}>
+            Nouvelle analyse
+          </ButtonLink>
         }
       />
 
@@ -87,31 +87,32 @@ export default function History() {
       ) : items === null ? (
         <FullPageSpinner label="Chargement de l'historique…" />
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center rounded-2xl border border-dashed border-line py-16 text-center">
-          <p className="text-sm text-slate-300">Ton historique est vide.</p>
-          <Link to="/analysis/new" className="mt-2 text-sm font-medium text-brand-300 hover:text-brand-400">
-            Lance ta première analyse →
+        <div className="flex flex-col items-center rounded-xl border border-dashed border-line-strong bg-surface py-16 text-center">
+          <p className="text-sm text-fg-muted">Ton historique est vide.</p>
+          <Link to="/analysis/new" className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-accent-text hover:text-accent-hover">
+            Lance ta première analyse
+            <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         </div>
       ) : (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative min-w-60 flex-1 sm:max-w-sm">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" aria-hidden="true" />
               <input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Rechercher un projet…"
                 aria-label="Rechercher un projet"
-                className="w-full rounded-xl border border-line bg-ink-850 py-2.5 pl-10 pr-3.5 text-sm text-white placeholder:text-slate-500 focus:border-brand-500/60 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+                className="w-full rounded-lg border border-line bg-surface py-2.5 pl-10 pr-3.5 shadow-card text-sm text-fg placeholder:text-fg-subtle focus:border-accent-ring focus:outline-none focus:ring-2 focus:ring-accent-ring/30"
               />
             </div>
             <select
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
               aria-label="Filtrer par langage"
-              className="rounded-xl border border-line bg-ink-850 px-3.5 py-2.5 text-sm text-white focus:border-brand-500/60 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+              className="rounded-lg border border-line bg-surface px-3.5 py-2.5 shadow-card text-sm text-fg focus:border-accent-ring focus:outline-none focus:ring-2 focus:ring-accent-ring/30"
             >
               <option value="all">Tous les langages</option>
               {languages.map((l) => (
@@ -120,7 +121,7 @@ export default function History() {
                 </option>
               ))}
             </select>
-            <p className="text-xs text-slate-500" aria-live="polite">
+            <p className="text-xs text-fg-subtle" aria-live="polite">
               {visible.length} analyse{visible.length > 1 ? "s" : ""} affichée{visible.length > 1 ? "s" : ""}
             </p>
           </div>
@@ -128,7 +129,7 @@ export default function History() {
           {actionError && <Alert tone="error">{actionError}</Alert>}
 
           {visible.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-line py-12 text-center text-sm text-slate-400">
+            <div className="rounded-2xl border border-dashed border-line py-12 text-center text-sm text-fg-muted">
               Aucune analyse ne correspond à ces filtres.
             </div>
           ) : (
@@ -136,7 +137,7 @@ export default function History() {
           )}
 
           {filtering && hasMore && (
-            <p className="text-xs text-slate-500">Les filtres s'appliquent aux analyses déjà chargées. Charge-en plus pour élargir la recherche.</p>
+            <p className="text-xs text-fg-subtle">Les filtres s'appliquent aux analyses déjà chargées. Charge-en plus pour élargir la recherche.</p>
           )}
           {hasMore && (
             <div className="flex justify-center">

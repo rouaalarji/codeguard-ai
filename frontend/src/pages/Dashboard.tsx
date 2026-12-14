@@ -1,8 +1,8 @@
-import { Bug, Gauge, Plus, ScanSearch, ShieldAlert } from "lucide-react";
+import { ArrowRight, Bug, Gauge, Plus, ScanSearch, ShieldAlert } from "lucide-react";
 import { Suspense, lazy, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Alert } from "../components/common/Alert";
-import { Button } from "../components/common/Button";
+import { ButtonLink } from "../components/common/Button";
 import { PageHeader } from "../components/common/PageHeader";
 import { FullPageSpinner } from "../components/common/Spinner";
 import { LanguagesCard } from "../components/dashboard/LanguagesCard";
@@ -10,6 +10,7 @@ import { RecentAnalyses } from "../components/dashboard/RecentAnalyses";
 import { StatCard } from "../components/dashboard/StatCard";
 import { useAuth } from "../hooks/useAuth";
 import { scoreColor } from "../lib/severity";
+import type { Tone } from "../lib/tones";
 import { listAnalyses } from "../services/analysis";
 import { getErrorMessage } from "../services/api";
 import { getDashboardStats } from "../services/dashboard";
@@ -17,10 +18,8 @@ import type { AnalysisSummary, DashboardStats } from "../types";
 
 const DashboardCharts = lazy(() => import("../components/charts/DashboardCharts"));
 
-function qualityTone(score: number | null): "default" | "good" | "warn" | "danger" {
-  if (score === null) return "default";
-  const color = scoreColor(score).text;
-  return color.includes("emerald") ? "good" : color.includes("amber") ? "warn" : "danger";
+function qualityTone(score: number | null): Tone {
+  return score === null ? "accent" : scoreColor(score).tone;
 }
 
 export default function Dashboard() {
@@ -46,12 +45,12 @@ export default function Dashboard() {
   return (
     <div className="animate-fade-up">
       <PageHeader
-        title={`Bonjour, ${user?.username ?? ""} 👋`}
+        title={`Bonjour, ${user?.username ?? ""}`}
         subtitle="Voici un aperçu de tes revues de code."
         actions={
-          <Link to="/analysis/new">
-            <Button icon={<Plus className="size-4" />}>Nouvelle analyse</Button>
-          </Link>
+          <ButtonLink to="/analysis/new" icon={<Plus className="size-4" />}>
+            Nouvelle analyse
+          </ButtonLink>
         }
       />
 
@@ -68,7 +67,7 @@ export default function Dashboard() {
               icon={ShieldAlert}
               label="Vulnérabilités critiques"
               value={stats.critical_issues}
-              tone={stats.critical_issues > 0 ? "danger" : "good"}
+              tone={stats.critical_issues > 0 ? "red" : "green"}
               hint={stats.critical_issues > 0 ? "À traiter en priorité" : "Aucune pour le moment"}
             />
             <StatCard
@@ -88,9 +87,10 @@ export default function Dashboard() {
             <LanguagesCard languages={stats.languages} />
             <section className="min-w-0 lg:col-span-2" aria-label="Analyses récentes">
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-white">Analyses récentes</h2>
-                <Link to="/history" className="text-xs font-medium text-brand-300 hover:text-brand-400">
-                  Tout voir →
+                <h2 className="text-sm font-semibold text-fg">Analyses récentes</h2>
+                <Link to="/history" className="inline-flex items-center gap-1 text-xs font-medium text-accent-text hover:text-accent-hover">
+                  Tout voir
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
                 </Link>
               </div>
               <RecentAnalyses analyses={recent} />

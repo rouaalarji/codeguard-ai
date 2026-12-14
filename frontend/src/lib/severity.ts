@@ -1,35 +1,47 @@
 import type { Severity } from "../types";
+import type { Tone } from "./tones";
 
 export const SEVERITIES: Severity[] = ["Critical", "High", "Medium", "Low"];
 
-// Les classes Tailwind sont ecrites en entier (pas de concatenation) pour etre detectees.
+export const SEVERITY_TONE: Record<Severity, Tone> = {
+  Critical: "red",
+  High: "orange",
+  Medium: "amber",
+  Low: "sky",
+};
+
+// Classes ecrites en entier pour Tailwind
 export const SEVERITY_STYLES: Record<
   Severity,
-  { label: string; badge: string; dot: string; bar: string }
+  { label: string; badge: string; dot: string; bar: string; cssVar: string }
 > = {
   Critical: {
     label: "Critique",
-    badge: "bg-rose-500/15 text-rose-300 ring-rose-500/30",
-    dot: "bg-rose-500",
-    bar: "border-l-rose-500",
+    badge: "bg-tone-red-soft text-tone-red-text ring-tone-red-ring",
+    dot: "bg-tone-red",
+    bar: "border-l-tone-red",
+    cssVar: "var(--tone-red)",
   },
   High: {
     label: "Élevée",
-    badge: "bg-orange-500/15 text-orange-300 ring-orange-500/30",
-    dot: "bg-orange-500",
-    bar: "border-l-orange-500",
+    badge: "bg-tone-orange-soft text-tone-orange-text ring-tone-orange-ring",
+    dot: "bg-tone-orange",
+    bar: "border-l-tone-orange",
+    cssVar: "var(--tone-orange)",
   },
   Medium: {
     label: "Moyenne",
-    badge: "bg-amber-500/15 text-amber-300 ring-amber-500/30",
-    dot: "bg-amber-500",
-    bar: "border-l-amber-500",
+    badge: "bg-tone-amber-soft text-tone-amber-text ring-tone-amber-ring",
+    dot: "bg-tone-amber",
+    bar: "border-l-tone-amber",
+    cssVar: "var(--tone-amber)",
   },
   Low: {
     label: "Faible",
-    badge: "bg-sky-500/15 text-sky-300 ring-sky-500/30",
-    dot: "bg-sky-400",
-    bar: "border-l-sky-400",
+    badge: "bg-tone-sky-soft text-tone-sky-text ring-tone-sky-ring",
+    dot: "bg-tone-sky",
+    bar: "border-l-tone-sky",
+    cssVar: "var(--tone-sky)",
   },
 };
 
@@ -49,9 +61,9 @@ export const CONFIDENCE_LABELS: Record<string, string> = {
   Low: "Faible",
 };
 
-export function scoreColor(score: number | null): { text: string; stroke: string } {
-  if (score === null) return { text: "text-slate-400", stroke: "#64748b" };
-  if (score >= 80) return { text: "text-emerald-400", stroke: "#34d399" };
-  if (score >= 60) return { text: "text-amber-400", stroke: "#fbbf24" };
-  return { text: "text-rose-400", stroke: "#fb7185" };
+export function scoreColor(score: number | null): { text: string; stroke: string; tone: Tone } {
+  if (score === null) return { text: "text-fg-subtle", stroke: "var(--tone-slate)", tone: "slate" };
+  if (score >= 80) return { text: "text-tone-green-text", stroke: "var(--tone-green)", tone: "green" };
+  if (score >= 60) return { text: "text-tone-amber-text", stroke: "var(--tone-amber)", tone: "amber" };
+  return { text: "text-tone-red-text", stroke: "var(--tone-red)", tone: "red" };
 }

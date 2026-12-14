@@ -22,17 +22,17 @@ export function ScoreGauge({ label, score, hint }: ScoreGaugeProps) {
   const offset = circumference * (1 - Math.min(Math.max(shown, 0), 100) / 100);
 
   return (
-    <div className="flex items-center gap-4 rounded-2xl border border-line bg-ink-900/80 p-5">
+    <div className="flex items-center gap-5 rounded-xl border border-line bg-surface p-5 shadow-card">
       <div className="relative size-24 shrink-0">
         <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden="true">
-          <circle cx="50" cy="50" r={radius} fill="none" stroke="#1f2847" strokeWidth="9" />
+          <circle cx="50" cy="50" r={radius} fill="none" stroke="var(--surface-3)" strokeWidth="8" />
           <circle
             cx="50"
             cy="50"
             r={radius}
             fill="none"
             stroke={color.stroke}
-            strokeWidth="9"
+            strokeWidth="8"
             strokeLinecap="round"
             strokeDasharray={circumference}
             strokeDashoffset={offset}
@@ -40,15 +40,15 @@ export function ScoreGauge({ label, score, hint }: ScoreGaugeProps) {
           />
         </svg>
         <span
-          className={`absolute inset-0 grid place-items-center text-2xl font-semibold tabular-nums ${color.text}`}
+          className={`absolute inset-0 grid place-items-center text-[26px] font-semibold tabular-nums ${color.text}`}
           aria-label={`${label}: ${score === null ? "non disponible" : `${score} sur 100`}`}
         >
           {score === null ? "—" : Math.round(score)}
         </span>
       </div>
       <div className="min-w-0">
-        <p className="text-sm font-medium text-white">{label}</p>
-        <p className="mt-0.5 text-xs text-slate-500">{hint ?? "sur 100"}</p>
+        <p className="text-sm font-semibold text-fg">{label}</p>
+        <p className="mt-1 text-xs leading-relaxed text-fg-subtle">{hint ?? "sur 100"}</p>
       </div>
     </div>
   );

@@ -55,4 +55,13 @@ describe("IssueCard", () => {
     expect(screen.queryByTestId("monaco-diff")).not.toBeInTheDocument();
     expect(screen.getByText("eval(x)")).toBeInTheDocument();
   });
+
+  it("indique si la remarque porte sur une ligne ajoutee par la Pull Request", () => {
+    const { rerender } = render(<IssueCard finding={{ ...makeFinding(), in_diff: true }} />);
+    expect(screen.getByText("Ligne ajoutée par la PR")).toBeInTheDocument();
+    rerender(<IssueCard finding={{ ...makeFinding(), in_diff: false }} />);
+    expect(screen.getByText("Déjà présent avant la PR")).toBeInTheDocument();
+    rerender(<IssueCard finding={makeFinding()} />);
+    expect(screen.queryByText(/la PR/)).not.toBeInTheDocument();
+  });
 });

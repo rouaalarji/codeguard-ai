@@ -20,7 +20,11 @@ Plateforme de revue de code avec IA + analyse statique (Ruff, Bandit).
 - [x] Jour 15: connexion GitHub par token (verifie, chiffre, jamais renvoye au frontend)
 - [x] Jour 16: depots, fichiers analysables, analyse d'un fichier (consentement pour les depots prives)
 - [x] Jour 17: liste des Pull Requests + fichiers modifies et diff
-- [ ] Jours 18-21: analyse d'une Pull Request, pages GitHub, rapports Markdown/PDF, parametres
+- [x] Jour 18: revue d'une Pull Request (fichiers modifies analyses, lignes ajoutees par la PR reperees)
+- [x] Jour 19: pages Depots GitHub, fichiers d'un depot, Pull Requests, revue d'une PR
+- [x] Jour 20: rapports Markdown et PDF (analyses et revues de Pull Request)
+- [x] Jour 21: page Parametres (profil, theme clair/sombre, couleur d'accent, GitHub, preferences) + corrections
+- [ ] Semaine 4: Docker complet (front + back), isolation des analyseurs, finition, README, demo
 
 ## Lancer (avec Docker)
 ```bash
@@ -46,12 +50,12 @@ cd frontend
 npm install
 npm run dev          # http://localhost:5173 (les appels /api sont envoyes au backend par un proxy)
 ```
-Autres commandes: `npm test` (58 tests), `npm run build`, `npm run typecheck`.
+Autres commandes: `npm test` (124 tests), `npm run build`, `npm run typecheck`.
 
 ## Tests
 ```bash
-cd backend && pytest -q      # 131 tests
-cd frontend && npm test      # 58 tests
+cd backend && pytest -q      # 172 tests
+cd frontend && npm test      # 124 tests
 ```
 
 ## Endpoints (Jours 1-7)
@@ -71,6 +75,10 @@ cd frontend && npm test      # 58 tests
 | POST | /api/github/repositories/{owner}/{repo}/analyze | Analyse un fichier d'un depot |
 | GET | /api/github/pull-requests/{owner}/{repo} | Pull Requests (`state`, pagination) |
 | GET | /api/github/pull-requests/{owner}/{repo}/{number}/files | Fichiers modifies (+ `include_patch`) |
+| POST | /api/github/pull-requests/{owner}/{repo}/{number}/review | Revue d'une PR (fichiers modifies + lignes ajoutees) |
+| GET / DELETE | /api/github/reviews, /api/github/reviews/{id} | Historique des revues de PR |
+| GET | /api/reports/{analysis_id}/markdown, /pdf | Rapport d'une analyse |
+| GET | /api/reports/pull-requests/{review_id}/markdown, /pdf | Rapport d'une revue de PR |
 | GET | /api/dashboard/stats | Statistiques du tableau de bord (`days` de 7 a 90) |
 | GET | /api/health | Etat + `ai_mode` (live ou demo) |
 
@@ -110,3 +118,22 @@ Securite:
 - **Depot prive + IA externe = consentement explicite** (`consent_external_ai`), sinon 409 `consent_required`.
 - Un token classique avec le droit d'ecriture (`repo`...) declenche un avertissement.
 - Limitation de debit: 60 appels GitHub/minute et 5 essais de connexion/10 min par utilisateur.
+
+## Revue d'une Pull Request
+`POST /api/github/pull-requests/{owner}/{repo}/{number}/review` analyse les fichiers de code modifies par la PR
+(au commit `head`), puis marque chaque remarque `in_diff` si elle porte sur une ligne AJOUTEE par la PR.
+L'utilisateur voit d'abord ce que sa modification introduit, pas les defauts deja presents.
+- Les fichiers sont analyses en parallele; chaque fichier analyse coute une analyse du quota.
+- Un fichier en erreur n'empeche pas la revue des autres (il est signale avec sa raison).
+- Depot prive + IA externe: consentement obligatoire (`consent_external_ai`), verifie AVANT tout telechargement.
+- La revue est enregistree (table `pull_request_reviews`) pour pouvoir etre rouverte et exportee.
+
+## Rapports
+Markdown et PDF sont generes a partir de la meme description du rapport (memes informations):
+informations du projet, date, langage, scores, problemes de securite, autres problemes, recommandations
+et code corrige. Les suggestions de l'IA y sont clairement distinguees des resultats des outils statiques.
+
+## Interface
+- Theme **clair** (par defaut), **sombre** ou **systeme**, et 6 couleurs d'accent (Parametres > Apparence).
+- Monaco est **embarque** dans l'application (pas de CDN): l'editeur marche hors ligne.
+- Preferences enregistrees dans le navigateur (theme, accent, utilisation de l'IA par defaut).

@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     github_connect_rate_limit: int = 5  # essais de connexion par 10 minutes
     github_max_pr_files: int = 300
     github_max_tree_files: int = 2000
+    github_review_max_files: int = 8  # fichiers analyses par revue de Pull Request
+    github_review_workers: int = 3  # analyses en parallele
 
     # --- Limitation de debit (par utilisateur) ---
     analysis_rate_limit: int = 10

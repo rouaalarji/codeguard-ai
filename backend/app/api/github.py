@@ -13,6 +13,11 @@ from app.database.connection import get_db
 from app.models.github_connection import GitHubConnection
 from app.models.user import User
 from app.schemas.analysis import AnalysisDetail
+from app.schemas.review import (
+    PullRequestReviewOut,
+    PullRequestReviewRequest,
+    PullRequestReviewSummary,
+)
 from app.schemas.github import (
     GitHubAnalyzeRequest,
     GitHubConnectRequest,
@@ -26,7 +31,8 @@ from app.schemas.github import (
     RepoOut,
     RepoPage,
 )
-from app.services import analysis_service
+from app.models.pull_request_review import PullRequestReview
+from app.services import analysis_service, pr_review_service
 from app.services.crypto import (
     EncryptionConfigError,
     TokenDecryptionError,
@@ -67,7 +73,7 @@ def _token_warnings(token: str, scopes: list[str]) -> list[str]:
     if risky:
         return [
             f"Ce token a des droits trop larges ({', '.join(risky)}). CodeGuard AI n'a besoin que de la "
-            "lecture : cree plutot un token fine-grained en lecture seule (Contents et Pull requests)."
+            "lecture : crée plutôt un token fine-grained en lecture seule (Contents et Pull requests)."
         ]
     return []
 
@@ -85,7 +91,7 @@ def get_github_client(
         .order_by(GitHubConnection.id.desc())
     )
     if connection is None:
-        raise GitHubError(409, "Aucun compte GitHub connecte. Connecte ton compte d'abord.", "not_connected")
+        raise GitHubError(409, "Aucun compte GitHub connecté. Connecte ton compte d'abord.", "not_connected")
     try:
         token = decrypt_token(connection.encrypted_access_token)
     except (TokenDecryptionError, EncryptionConfigError) as exc:
@@ -114,7 +120,7 @@ def connect_github(
     except GitHubError as exc:
         if exc.code == "token_invalid":
             raise GitHubError(
-                400, "GitHub a refuse ce token : verifie qu'il est correct et non expire.", "token_rejected"
+                400, "GitHub a refusé ce token : vérifie qu'il est correct et non expiré.", "token_rejected"
             ) from exc
         raise
     finally:
@@ -123,7 +129,7 @@ def connect_github(
     try:
         encrypted = encrypt_token(data.token)
     except EncryptionConfigError as exc:
-        raise GitHubError(500, "Configuration de chiffrement invalide cote serveur.", "server_config") from exc
+        raise GitHubError(500, "Configuration de chiffrement invalide côté serveur.", "server_config") from exc
 
     rows = db.scalars(select(GitHubConnection).where(GitHubConnection.user_id == user.id)).all()
     now = datetime.now(timezone.utc)
@@ -229,7 +235,7 @@ def analyze_repository_file(
     client: GitHubClient = Depends(get_github_client),
     db: Session = Depends(get_db),
 ):
-    """Analyse UN fichier d'un depot (statique + IA). Lecture seule: rien n'est ecrit sur GitHub."""
+    """Analyse UN fichier d'un dépôt (statique + IA). Lecture seule : rien n'est écrit sur GitHub."""
     try:
         path = validate_repo_path(data.path)
         ref = validate_ref(data.ref) if data.ref else None
@@ -243,7 +249,7 @@ def analyze_repository_file(
     if private and data.use_ai and settings.groq_api_key and not data.consent_external_ai:
         raise GitHubError(
             409,
-            "Depot prive : confirme l'envoi du code a l'IA (consent_external_ai) ou desactive l'IA (use_ai=false).",
+            "Dépôt privé : confirme l'envoi du code à l'IA (consent_external_ai) ou désactive l'IA (use_ai=false).",
             "consent_required",
         )
 
@@ -264,23 +270,6 @@ def analyze_repository_file(
 
 
 # ------------------------------------------------------------------ Jour 17: Pull Requests
-def _pull_out(p: dict) -> PullRequestOut:
-    return PullRequestOut(
-        number=p["number"],
-        title=p.get("title", ""),
-        state=p.get("state", "open"),
-        merged=p.get("merged_at") is not None or bool(p.get("merged")),
-        draft=bool(p.get("draft")),
-        author=(p.get("user") or {}).get("login"),
-        created_at=p.get("created_at"),
-        updated_at=p.get("updated_at"),
-        html_url=p.get("html_url", ""),
-        head_ref=(p.get("head") or {}).get("ref"),
-        head_sha=(p.get("head") or {}).get("sha"),
-        base_ref=(p.get("base") or {}).get("ref"),
-    )
-
-
 @router.get("/pull-requests/{owner}/{repo}", response_model=PullRequestPage)
 def list_pull_requests(
     owner: Owner,
@@ -291,7 +280,7 @@ def list_pull_requests(
     client: GitHubClient = Depends(get_github_client),
 ):
     items, has_next = client.list_pulls(owner, repo, state, page, per_page)
-    return PullRequestPage(items=[_pull_out(p) for p in items], page=page, has_next=has_next)
+    return PullRequestPage(items=[pr_review_service.pull_out(p) for p in items], page=page, has_next=has_next)
 
 
 @router.get("/pull-requests/{owner}/{repo}/{number}/files", response_model=PullRequestFilesResponse)
@@ -325,10 +314,71 @@ def pull_request_files(
             )
         )
     return PullRequestFilesResponse(
-        pull_request=_pull_out(pull),
+        pull_request=pr_review_service.pull_out(pull),
         changed_files=pull.get("changed_files", len(files)),
         additions=pull.get("additions", 0),
         deletions=pull.get("deletions", 0),
         truncated=truncated,
         files=files,
     )
+
+
+# ------------------------------------------------------------------ Jour 18: revue d'une Pull Request
+@router.post(
+    "/pull-requests/{owner}/{repo}/{number}/review",
+    response_model=PullRequestReviewOut,
+    status_code=201,
+)
+def review_pull_request(
+    owner: Owner,
+    repo: Repo,
+    number: PullNumber,
+    data: PullRequestReviewRequest,
+    user: User = Depends(analysis_rate_limit),
+    client: GitHubClient = Depends(get_github_client),
+    db: Session = Depends(get_db),
+):
+    """Analyse les fichiers de code modifies par la PR et repere les lignes ajoutees.
+    Depot prive + IA externe: consentement obligatoire. Lecture seule (rien n'est poste sur GitHub)."""
+    return pr_review_service.review_pull_request(
+        db, user, client, owner, repo, number,
+        use_ai=data.use_ai, consent_external_ai=data.consent_external_ai,
+    )
+
+
+def _owned_review(db: Session, user: User, review_id: int) -> PullRequestReview:
+    row = db.scalar(
+        select(PullRequestReview).where(PullRequestReview.id == review_id, PullRequestReview.user_id == user.id)
+    )
+    if row is None:
+        raise HTTPException(404, "Revue introuvable")
+    return row
+
+
+@router.get("/reviews", response_model=list[PullRequestReviewSummary])
+def list_reviews(
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    rows = db.scalars(
+        select(PullRequestReview)
+        .where(PullRequestReview.user_id == user.id)
+        .order_by(PullRequestReview.created_at.desc(), PullRequestReview.id.desc())
+        .limit(limit)
+        .offset(offset)
+    ).all()
+    return [pr_review_service.to_summary(r) for r in rows]
+
+
+@router.get("/reviews/{review_id}", response_model=PullRequestReviewOut)
+def get_review(review_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return pr_review_service.load_review(_owned_review(db, user, review_id))
+
+
+@router.delete("/reviews/{review_id}", status_code=204)
+def delete_review(review_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    db.delete(_owned_review(db, user, review_id))
+    db.commit()
+    return Response(status_code=204)

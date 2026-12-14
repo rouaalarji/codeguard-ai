@@ -18,10 +18,10 @@ function IssueSummary({ analysis }: { analysis: AnalysisSummary }) {
   const label = parts.map((s) => `${analysis.severity_counts[s]} ${SEVERITY_STYLES[s].label.toLowerCase()}`).join(", ");
   return (
     <div className="flex items-center gap-2" aria-label={`${analysis.total_issues} problèmes${label ? ` : ${label}` : ""}`}>
-      <span className="tabular-nums text-slate-200">{analysis.total_issues}</span>
+      <span className="tabular-nums text-fg">{analysis.total_issues}</span>
       <span className="flex items-center gap-1.5" aria-hidden="true">
         {parts.map((s) => (
-          <span key={s} className="inline-flex items-center gap-1 text-xs text-slate-400">
+          <span key={s} className="inline-flex items-center gap-1 text-xs text-fg-muted">
             <span className={`size-1.5 rounded-full ${SEVERITY_STYLES[s].dot}`} />
             {analysis.severity_counts[s]}
           </span>
@@ -47,10 +47,10 @@ export function AnalysisTable({ analyses, onDelete }: AnalysisTableProps) {
   }
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-line bg-ink-900/80">
+    <div className="overflow-x-auto rounded-xl border border-line bg-surface shadow-card">
       <table className="w-full min-w-[44rem] text-left text-sm">
         <caption className="sr-only">Liste des analyses</caption>
-        <thead className="border-b border-line text-xs uppercase tracking-wide text-slate-500">
+        <thead className="border-b border-line bg-surface-2 text-xs font-medium uppercase tracking-wide text-fg-subtle">
           <tr>
             <th scope="col" className="px-4 py-3 font-medium">Projet</th>
             <th scope="col" className="px-4 py-3 font-medium">Langage</th>
@@ -66,29 +66,29 @@ export function AnalysisTable({ analyses, onDelete }: AnalysisTableProps) {
             const confirming = confirmId === a.id;
             const busy = busyId === a.id;
             return (
-              <tr key={a.id} className="transition hover:bg-ink-850">
-                <td className="max-w-56 truncate px-4 py-3 font-medium text-white">
-                  <Link to={`/analysis/${a.id}`} className="hover:text-brand-300">
+              <tr key={a.id} className="transition hover:bg-surface-2">
+                <td className="max-w-56 truncate px-4 py-3 font-medium text-fg">
+                  <Link to={`/analysis/${a.id}`} className="hover:text-accent-hover">
                     {a.project_name}
                   </Link>
                 </td>
-                <td className="px-4 py-3 text-slate-300">{languageLabel(a.language)}</td>
+                <td className="px-4 py-3 text-fg-muted">{languageLabel(a.language)}</td>
                 <td className={`px-4 py-3 font-semibold tabular-nums ${scoreColor(a.quality_score).text}`}>
                   {a.quality_score === null ? "—" : Math.round(a.quality_score)}
                 </td>
                 <td className="px-4 py-3"><IssueSummary analysis={a} /></td>
                 <td className="px-4 py-3"><AiModeBadge mode={a.ai_mode} /></td>
-                <td className="whitespace-nowrap px-4 py-3 text-slate-400">{formatDate(a.created_at)}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-fg-muted">{formatDate(a.created_at)}</td>
                 <td className="px-4 py-3">
                   <div className="flex items-center justify-end gap-1">
                     {confirming ? (
                       <div role="group" aria-label={`Confirmer la suppression de ${a.project_name}`} className="flex items-center gap-1.5">
-                        <span className="text-xs text-slate-300">Supprimer ?</span>
+                        <span className="text-xs text-fg-muted">Supprimer ?</span>
                         <button
                           type="button"
                           disabled={busy}
                           onClick={() => confirmDelete(a)}
-                          className="rounded-md bg-rose-500/20 px-2.5 py-1 text-xs font-medium text-rose-200 ring-1 ring-inset ring-rose-500/40 transition hover:bg-rose-500/30 disabled:opacity-50"
+                          className="rounded-md bg-tone-red-soft px-2.5 py-1 text-xs font-medium text-tone-red-text ring-1 ring-inset ring-tone-red-ring transition hover:brightness-95 disabled:opacity-50"
                         >
                           {busy ? "…" : "Oui"}
                         </button>
@@ -96,7 +96,7 @@ export function AnalysisTable({ analyses, onDelete }: AnalysisTableProps) {
                           type="button"
                           disabled={busy}
                           onClick={() => setConfirmId(null)}
-                          className="rounded-md px-2.5 py-1 text-xs font-medium text-slate-300 ring-1 ring-inset ring-line transition hover:bg-ink-700 disabled:opacity-50"
+                          className="rounded-md px-2.5 py-1 text-xs font-medium text-fg-muted ring-1 ring-inset ring-line transition hover:bg-surface-3 disabled:opacity-50"
                         >
                           Annuler
                         </button>
@@ -108,7 +108,7 @@ export function AnalysisTable({ analyses, onDelete }: AnalysisTableProps) {
                             type="button"
                             onClick={() => setConfirmId(a.id)}
                             aria-label={`Supprimer l'analyse ${a.project_name}`}
-                            className="rounded-lg p-1.5 text-slate-500 transition hover:bg-rose-500/10 hover:text-rose-300"
+                            className="rounded-lg p-1.5 text-fg-subtle transition hover:bg-tone-red-soft hover:text-tone-red-text"
                           >
                             <Trash2 className="size-4" aria-hidden="true" />
                           </button>
@@ -116,7 +116,7 @@ export function AnalysisTable({ analyses, onDelete }: AnalysisTableProps) {
                         <Link
                           to={`/analysis/${a.id}`}
                           aria-label={`Ouvrir l'analyse ${a.project_name}`}
-                          className="inline-flex rounded-lg p-1.5 text-slate-400 transition hover:bg-ink-700 hover:text-white"
+                          className="inline-flex rounded-lg p-1.5 text-fg-muted transition hover:bg-surface-3 hover:text-fg"
                         >
                           <ArrowRight className="size-4" aria-hidden="true" />
                         </Link>

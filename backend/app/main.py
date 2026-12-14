@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 import app.models  # noqa: F401  (enregistre les tables)
-from app.api import analysis, auth, dashboard, github
+from app.api import analysis, auth, dashboard, github, reports
 from app.core.config import settings
 from app.database.connection import Base, engine
 from app.services.github_service import GitHubError
@@ -27,12 +27,14 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Content-Disposition", "Retry-After"],  # lus par le frontend (telechargements, 429)
 )
 
 app.include_router(auth.router)
 app.include_router(analysis.router)
 app.include_router(dashboard.router)
 app.include_router(github.router)
+app.include_router(reports.router)
 
 
 @app.exception_handler(RequestValidationError)

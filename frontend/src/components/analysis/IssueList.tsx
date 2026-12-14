@@ -59,7 +59,7 @@ export function IssueList({
                 aria-pressed={active}
                 disabled={count === 0}
                 className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-inset transition disabled:cursor-not-allowed disabled:opacity-40 ${
-                  active ? SEVERITY_STYLES[sev].badge : "bg-ink-850 text-slate-400 ring-line hover:text-white"
+                  active ? SEVERITY_STYLES[sev].badge : "bg-surface text-fg-muted ring-line hover:text-fg"
                 }`}
               >
                 <span className={`size-1.5 rounded-full ${SEVERITY_STYLES[sev].dot}`} aria-hidden="true" />
@@ -70,7 +70,7 @@ export function IssueList({
           })}
         </div>
 
-        <div className="inline-flex rounded-xl bg-ink-850 p-1 ring-1 ring-inset ring-line" role="group" aria-label="Filtrer par origine">
+        <div className="inline-flex rounded-lg bg-surface-3 p-0.5" role="group" aria-label="Filtrer par origine">
           {SOURCE_OPTIONS.map((o) => (
             <button
               key={o.value}
@@ -78,7 +78,7 @@ export function IssueList({
               onClick={() => setSource(o.value)}
               aria-pressed={source === o.value}
               className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                source === o.value ? "bg-ink-600 text-white" : "text-slate-400 hover:text-white"
+                source === o.value ? "bg-surface text-fg shadow-card" : "text-fg-muted hover:text-fg"
               }`}
             >
               {o.label}
@@ -87,13 +87,13 @@ export function IssueList({
         </div>
       </div>
 
-      <p className="mb-3 text-xs text-slate-500" aria-live="polite">
+      <p className="mb-3 text-xs text-fg-subtle" aria-live="polite">
         {visible.length} problème{visible.length > 1 ? "s" : ""} affiché{visible.length > 1 ? "s" : ""} sur {findings.length}
       </p>
 
       {visible.length === 0 ? (
-        <div className="flex flex-col items-center rounded-xl border border-dashed border-line py-12 text-center text-sm text-slate-400">
-          <SearchX className="mb-3 size-6 text-slate-500" aria-hidden="true" />
+        <div className="flex flex-col items-center rounded-xl border border-dashed border-line py-12 text-center text-sm text-fg-muted">
+          <SearchX className="mb-3 size-6 text-fg-subtle" aria-hidden="true" />
           {findings.length === 0 ? "Aucun problème détecté. Beau travail !" : "Aucun problème ne correspond à ces filtres."}
         </div>
       ) : (

@@ -20,14 +20,18 @@ const NAV = [
   { to: "/settings", label: "Paramètres", icon: Settings, end: false },
 ];
 
-export function Brand() {
+export function Brand({ size = "md" }: { size?: "md" | "lg" }) {
   return (
     <div className="flex items-center gap-2.5">
-      <div className="rounded-xl bg-gradient-to-br from-brand-500 to-azure-500 p-2 shadow-lg shadow-brand-600/30">
-        <ShieldCheck className="size-5 text-white" aria-hidden="true" />
-      </div>
-      <span className="text-base font-semibold tracking-tight text-white">
-        CodeGuard <span className="text-brand-400">AI</span>
+      <span
+        className={`grid place-items-center rounded-lg bg-accent text-accent-contrast ${
+          size === "lg" ? "size-10" : "size-8"
+        }`}
+      >
+        <ShieldCheck className={size === "lg" ? "size-5" : "size-[18px]"} aria-hidden="true" />
+      </span>
+      <span className={`font-semibold tracking-tight text-fg ${size === "lg" ? "text-xl" : "text-[17px]"}`}>
+        CodeGuard<span className="ml-1 font-medium text-fg-subtle">AI</span>
       </span>
     </div>
   );
@@ -36,11 +40,11 @@ export function Brand() {
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { user, logout } = useAuth();
   return (
-    <div className="flex h-full flex-col bg-ink-900/90 backdrop-blur">
-      <div className="px-5 py-6">
+    <div className="flex h-full flex-col bg-surface">
+      <div className="px-5 pb-4 pt-6">
         <Brand />
       </div>
-      <nav aria-label="Navigation principale" className="flex-1 space-y-1 px-3">
+      <nav aria-label="Navigation principale" className="flex-1 space-y-0.5 px-3 py-2">
         {NAV.map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}
@@ -48,10 +52,10 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             end={end}
             onClick={onNavigate}
             className={({ isActive }) =>
-              `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+              `flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
                 isActive
-                  ? "bg-brand-500/15 text-white ring-1 ring-inset ring-brand-500/30"
-                  : "text-slate-400 hover:bg-ink-800 hover:text-white"
+                  ? "bg-accent-soft font-medium text-accent-text"
+                  : "text-fg-muted hover:bg-surface-2 hover:text-fg"
               }`
             }
           >
@@ -61,23 +65,23 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </nav>
       <div className="border-t border-line p-3">
-        <div className="flex items-center gap-3 rounded-xl px-2 py-2">
+        <div className="flex items-center gap-3 rounded-lg px-2 py-2">
           <div
             aria-hidden="true"
-            className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-azure-500 text-sm font-semibold text-white"
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft-strong text-sm font-semibold text-accent-text"
           >
             {user?.username.slice(0, 1).toUpperCase()}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-white">{user?.username}</p>
-            <p className="truncate text-xs text-slate-500">{user?.email}</p>
+            <p className="truncate text-sm font-medium text-fg">{user?.username}</p>
+            <p className="truncate text-xs text-fg-subtle">{user?.email}</p>
           </div>
           <button
             type="button"
             onClick={logout}
             aria-label="Se déconnecter"
             title="Se déconnecter"
-            className="rounded-lg p-2 text-slate-400 transition hover:bg-ink-800 hover:text-white focus-visible:outline-2 focus-visible:outline-brand-400"
+            className="rounded-lg p-2 text-fg-subtle transition-colors hover:bg-surface-2 hover:text-fg"
           >
             <LogOut className="size-4" aria-hidden="true" />
           </button>

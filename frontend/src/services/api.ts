@@ -81,3 +81,25 @@ export function getErrorMessage(error: unknown): string {
   }
   return "Une erreur inattendue est survenue.";
 }
+
+/** Code lisible par machine renvoye par le backend (ex: not_connected, consent_required). */
+export function getErrorCode(error: unknown): string | null {
+  if (axios.isAxiosError(error)) {
+    const code = (error.response?.data as { code?: unknown } | undefined)?.code;
+    return typeof code === "string" ? code : null;
+  }
+  return null;
+}
+
+/** Pour les telechargements (reponse "blob"): lit le message d'erreur JSON du serveur. */
+export async function getBlobErrorMessage(error: unknown): Promise<string> {
+  if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {
+    try {
+      const detail = JSON.parse(await error.response.data.text())?.detail;
+      if (typeof detail === "string") return detail;
+    } catch {
+      /* corps non JSON */
+    }
+  }
+  return getErrorMessage(error);
+}

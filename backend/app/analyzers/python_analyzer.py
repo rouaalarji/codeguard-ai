@@ -109,9 +109,9 @@ def analyze_python(code: str, timeout: int = 30) -> tuple[list[StaticFinding], l
             if res.returncode in (0, 1):
                 findings += _parse_ruff(res.stdout)
             else:
-                tool_errors.append(f"Ruff a echoue: {res.stderr.strip()[:200]}")
+                tool_errors.append(f"Ruff a échoué : {res.stderr.strip()[:200]}")
         except subprocess.TimeoutExpired:
-            tool_errors.append("Ruff: timeout")
+            tool_errors.append("Ruff : délai dépassé")
         except (json.JSONDecodeError, OSError) as exc:
             tool_errors.append(f"Ruff: {exc}")
 
@@ -126,9 +126,9 @@ def analyze_python(code: str, timeout: int = 30) -> tuple[list[StaticFinding], l
                 findings += b_findings
                 tool_errors += [f"Bandit: {e}" for e in b_errors]
             else:
-                tool_errors.append(f"Bandit a echoue: {res.stderr.strip()[:200]}")
+                tool_errors.append(f"Bandit a échoué : {res.stderr.strip()[:200]}")
         except subprocess.TimeoutExpired:
-            tool_errors.append("Bandit: timeout")
+            tool_errors.append("Bandit : délai dépassé")
         except (json.JSONDecodeError, OSError) as exc:
             tool_errors.append(f"Bandit: {exc}")
 

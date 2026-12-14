@@ -7,6 +7,7 @@ Regles de securite:
 - Une reponse 401 de GitHub n'est JAMAIS renvoyee telle quelle (409 a la place): sinon le
   frontend croirait que la session CodeGuard a expire et deconnecterait l'utilisateur.
 """
+import re
 from typing import Any
 from urllib.parse import quote
 
@@ -25,6 +26,30 @@ EXCLUDED_DIRS = {
 EXCLUDED_SUFFIXES = (".min.js", ".d.ts")
 ANALYZABLE_PR_STATUSES = {"added", "modified", "renamed", "changed", "copied"}
 MAX_PATCH_CHARS = 100_000
+
+
+_HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
+
+
+def added_lines_from_patch(patch: str | None) -> set[int]:
+    """Numeros (dans le NOUVEAU fichier) des lignes ajoutees par un diff unifie GitHub."""
+    added: set[int] = set()
+    if not patch:
+        return added
+    new_line = 0
+    for raw in patch.split("\n"):
+        match = _HUNK_RE.match(raw)
+        if match:
+            new_line = int(match.group(1))
+            continue
+        if raw.startswith("+"):
+            added.add(new_line)
+            new_line += 1
+        elif raw.startswith("-") or raw.startswith("\\"):
+            continue  # ligne supprimee / "\ No newline at end of file"
+        else:
+            new_line += 1  # ligne de contexte
+    return added
 
 
 class GitHubError(Exception):
@@ -53,20 +78,20 @@ def _raise_for_status(resp: httpx.Response) -> None:
     if status in (403, 429) and (
         resp.headers.get("x-ratelimit-remaining") == "0" or "rate limit" in message.lower()
     ):
-        raise GitHubError(429, "Limite de requetes GitHub atteinte. Reessaie plus tard.", "rate_limited")
+        raise GitHubError(429, "Limite de requêtes GitHub atteinte. Réessaie plus tard.", "rate_limited")
     if status == 403:
         raise GitHubError(
             403,
-            "Le token n'a pas la permission necessaire (lecture de Contents et de Pull requests).",
+            "Le token n'a pas la permission nécessaire (lecture de Contents et de Pull requests).",
             "forbidden",
         )
     if status == 404:
         raise GitHubError(
             404,
-            "Introuvable sur GitHub : element inexistant, ou token sans acces a ce depot.",
+            "Introuvable sur GitHub : élément inexistant, ou token sans accès à ce dépôt.",
             "not_found",
         )
-    raise GitHubError(502, f"GitHub a repondu avec une erreur ({status}).", "upstream_error")
+    raise GitHubError(502, f"GitHub a répondu avec une erreur ({status}).", "upstream_error")
 
 
 def _has_next(resp: httpx.Response) -> bool:
@@ -134,7 +159,7 @@ class GitHubClient:
         resp = self._get("/user")
         login = resp.json().get("login")
         if not login:
-            raise GitHubError(502, "Reponse GitHub inattendue.", "upstream_error")
+            raise GitHubError(502, "Réponse GitHub inattendue.", "upstream_error")
         scopes = [s.strip() for s in resp.headers.get("x-oauth-scopes", "").split(",") if s.strip()]
         return login, scopes
 

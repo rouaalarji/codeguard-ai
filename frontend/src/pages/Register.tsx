@@ -74,9 +74,9 @@ export default function Register() {
           Créer mon compte
         </Button>
       </form>
-      <p className="mt-6 text-center text-sm text-slate-400">
+      <p className="mt-6 text-center text-sm text-fg-muted">
         Déjà un compte ?{" "}
-        <Link to="/login" className="font-medium text-brand-300 hover:text-brand-400">
+        <Link to="/login" className="font-medium text-accent-text hover:text-accent-hover">
           Se connecter
         </Link>
       </p>

@@ -25,10 +25,10 @@ def test_demo_mode_uses_real_static_tools_and_predefined_recommendations(
     assert body["status"] == "completed"
     assert body["project_name"] == "Mon projet"
     assert body["total_issues"] == len(body["findings"]) > 0
-    assert any("Mode demo" in n for n in body["notices"])
+    assert any("Mode démo" in n for n in body["notices"])
     assert {f["source"] for f in body["findings"]} <= {"ruff", "bandit"}  # rien d'invente
     b608 = next(f for f in body["findings"] if f["rule_id"] == "B608")
-    assert b608["recommendation"].startswith("[Demo]")
+    assert b608["recommendation"].startswith("[Démo]")
     assert b608["corrected_code"] is None  # pas de faux "code corrige" en mode demo
     assert "SELECT" in b608["original_code"]  # vrai code du fichier
 
@@ -45,7 +45,7 @@ def test_scores_clean_vs_vulnerable(client, auth_headers, vulnerable_code, clean
 def test_ai_disabled_by_user(client, auth_headers, clean_code):
     body = _post_code(client, auth_headers, clean_code, use_ai=False).json()
     assert body["ai_mode"] == "disabled"
-    assert any("n'a pas ete envoye" in n for n in body["notices"])
+    assert any("n'a pas été envoyé" in n for n in body["notices"])
 
 
 def test_syntax_error_is_reported(client, auth_headers):
@@ -88,7 +88,7 @@ def test_live_ai_merges_explanations_and_grounds_findings(
     explained = [f for f in body["findings"] if "FAKE-REC" in (f["recommendation"] or "")]
     assert len(explained) == 1 and explained[0]["corrected_code"] == "FIX0"
     assert "WHY0" in explained[0]["description"]
-    assert any("POTENTIELLES" in n for n in body["notices"])
+    assert any("potentielles" in n for n in body["notices"])
     assert body["security_score"] < 50  # un Critical pese lourd
 
 
@@ -102,7 +102,7 @@ def test_ai_failure_falls_back_to_static_results(client, auth_headers, vulnerabl
     body = _post_code(client, auth_headers, vulnerable_code).json()
     assert body["ai_mode"] == "failed" and body["status"] == "completed"
     assert body["total_issues"] > 0 and all(f["source"] != "ai" for f in body["findings"])
-    assert any("n'a pas pu repondre" in n for n in body["notices"])
+    assert any("n'a pas pu répondre" in n for n in body["notices"])
 
 
 def test_ai_invalid_json_falls_back(client, auth_headers, clean_code, monkeypatch):

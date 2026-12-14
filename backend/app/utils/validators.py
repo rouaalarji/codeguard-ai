@@ -28,7 +28,7 @@ def normalize_language(language: str) -> str:
     lang = LANGUAGE_ALIASES.get(lang, lang)
     if lang not in SUPPORTED_LANGUAGES:
         raise ValidationError(
-            f"Langage non supporte: '{language}'. Choix: {', '.join(sorted(SUPPORTED_LANGUAGES))}."
+            f"Langage non supporté : '{language}'. Choix : {', '.join(sorted(SUPPORTED_LANGUAGES))}."
         )
     return lang
 
@@ -61,7 +61,7 @@ def language_from_filename(filename: str) -> str:
     if lang is None:
         allowed = ", ".join(sorted(EXTENSION_TO_LANGUAGE))
         raise ValidationError(
-            f"Type de fichier non autorise ({ext or 'sans extension'}). Autorises: {allowed}.",
+            f"Type de fichier non autorisé ({ext or 'sans extension'}). Autorisés : {allowed}.",
             415,
         )
     return lang
@@ -69,7 +69,7 @@ def language_from_filename(filename: str) -> str:
 
 def validate_code_text(code: str, max_bytes: int) -> str:
     if "\x00" in code:
-        raise ValidationError("Le contenu ressemble a un fichier binaire (octet nul).", 415)
+        raise ValidationError("Le contenu ressemble à un fichier binaire (octet nul).", 415)
     if len(code.encode("utf-8")) > max_bytes:
         raise ValidationError(f"Code trop grand (maximum {max_bytes // 1000} Ko).", 413)
     if not code.strip():
@@ -83,12 +83,12 @@ def decode_upload(raw: bytes, max_bytes: int) -> str:
         raise ValidationError(f"Fichier trop grand (maximum {max_bytes // 1000} Ko).", 413)
     if b"\x00" in raw:
         raise ValidationError(
-            "Fichier binaire refuse: seuls les fichiers texte sont acceptes.", 415
+            "Fichier binaire refusé : seuls les fichiers texte sont acceptés.", 415
         )
     try:
         text = raw.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
-        raise ValidationError("Le fichier doit etre encode en UTF-8.", 415) from exc
+        raise ValidationError("Le fichier doit être encodé en UTF-8.", 415) from exc
     return validate_code_text(text, max_bytes)
 
 
@@ -108,5 +108,5 @@ def validate_ref(ref: str) -> str:
     """Nom de branche, tag ou SHA."""
     value = (ref or "").strip()
     if not re.fullmatch(r"[A-Za-z0-9._/-]{1,200}", value) or ".." in value or value.startswith("/"):
-        raise ValidationError("Reference Git invalide.")
+        raise ValidationError("Référence Git invalide.")
     return value

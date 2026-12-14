@@ -1,7 +1,9 @@
 import Editor from "@monaco-editor/react";
+import "./monaco-setup";
 import { FullPageSpinner } from "../common/Spinner";
 import { monacoLanguage } from "../../lib/languages";
-import { defineTheme, THEME_NAME } from "./theme";
+import { useTheme } from "../../hooks/useTheme";
+import { defineThemes, monacoTheme } from "./theme";
 
 interface CodeEditorProps {
   value: string;
@@ -12,14 +14,15 @@ interface CodeEditorProps {
 
 /** Editeur de code modifiable (Monaco). Le code n'est jamais execute: il est seulement envoye au serveur. */
 export function CodeEditor({ value, onChange, language, height = "460px" }: CodeEditorProps) {
+  const { resolved } = useTheme();
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-[#0b1020]">
+    <div className="overflow-hidden rounded-xl border border-line bg-code shadow-card">
       <Editor
         height={height}
         language={monacoLanguage(language)}
         value={value}
-        theme={THEME_NAME}
-        beforeMount={defineTheme}
+        theme={monacoTheme(resolved)}
+        beforeMount={defineThemes}
         onChange={(v) => onChange(v ?? "")}
         loading={<FullPageSpinner label="Chargement de l'éditeur…" />}
         options={{

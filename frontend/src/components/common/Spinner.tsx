@@ -6,7 +6,7 @@ export function Spinner({ className = "size-4" }: { className?: string }) {
 
 export function FullPageSpinner({ label = "Chargement…" }: { label?: string }) {
   return (
-    <div className="flex h-full min-h-64 items-center justify-center gap-3 text-slate-400" role="status">
+    <div className="flex h-full min-h-64 items-center justify-center gap-3 text-fg-subtle" role="status">
       <Spinner className="size-5" />
       <span className="text-sm">{label}</span>
     </div>

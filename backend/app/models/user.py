@@ -21,3 +21,6 @@ class User(Base):
     github_connections = relationship(
         "GitHubConnection", back_populates="user", cascade="all, delete-orphan"
     )
+    pull_request_reviews = relationship(
+        "PullRequestReview", back_populates="user", cascade="all, delete-orphan"
+    )

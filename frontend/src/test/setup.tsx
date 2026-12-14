@@ -4,6 +4,9 @@ import { cloneElement, createElement } from "react";
 import type { ReactElement } from "react";
 import { afterEach, vi } from "vitest";
 
+// Le module qui embarque Monaco (workers, CSS) n'est pas charge dans jsdom
+vi.mock("../components/editor/monaco-setup", () => ({}));
+
 // Monaco ne tourne pas dans jsdom: on le remplace par un simple <textarea>.
 vi.mock("@monaco-editor/react", () => ({
   default: (props: {

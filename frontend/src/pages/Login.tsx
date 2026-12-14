@@ -42,7 +42,7 @@ export default function Login() {
   }
 
   return (
-    <AuthShell title="Bon retour 👋" subtitle="Connecte-toi pour retrouver tes analyses.">
+    <AuthShell title="Content de te revoir" subtitle="Connecte-toi pour retrouver tes analyses.">
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         {apiError && <Alert tone="error">{apiError}</Alert>}
         <TextField
@@ -64,9 +64,9 @@ export default function Login() {
           Se connecter
         </Button>
       </form>
-      <p className="mt-6 text-center text-sm text-slate-400">
+      <p className="mt-6 text-center text-sm text-fg-muted">
         Pas encore de compte ?{" "}
-        <Link to="/register" className="font-medium text-brand-300 hover:text-brand-400">
+        <Link to="/register" className="font-medium text-accent-text hover:text-accent-hover">
           Créer un compte
         </Link>
       </p>

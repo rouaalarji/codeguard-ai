@@ -23,20 +23,20 @@ class SlidingWindowLimiter:
         with self._lock:
             self._hits.clear()
 
-    def hit(self, key: str, max_calls: int, window_seconds: int) -> None:
+    def hit(self, key: str, max_calls: int, window_seconds: int, cost: int = 1) -> None:
         now = time.monotonic()
         with self._lock:
             q = self._hits[key]
             while q and now - q[0] > window_seconds:
                 q.popleft()
-            if len(q) >= max_calls:
-                retry_after = max(1, int(window_seconds - (now - q[0])))
+            if len(q) + cost > max_calls:
+                retry_after = max(1, int(window_seconds - (now - q[0]))) if q else window_seconds
                 raise HTTPException(
                     status_code=429,
-                    detail=f"Trop d'analyses: reessaie dans {retry_after} secondes.",
+                    detail=f"Trop de requêtes : réessaie dans {retry_after} secondes.",
                     headers={"Retry-After": str(retry_after)},
                 )
-            q.append(now)
+            q.extend([now] * cost)
 
 
 analysis_limiter = SlidingWindowLimiter()

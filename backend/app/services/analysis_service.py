@@ -1,5 +1,7 @@
 """Orchestration complete d'une analyse:
 validation -> outils statiques -> IA (ou mode demo) -> scores -> sauvegarde."""
+from dataclasses import dataclass
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -40,30 +42,30 @@ def build_notices(analysis: Analysis, tool_errors: list[str] | None = None) -> l
     mode = analysis.ai_mode
     if mode == "demo":
         notices.append(
-            "Mode demo: aucune cle GROQ_API_KEY n'est configuree. Les problemes viennent des "
-            "outils statiques reels; les recommandations sont PREDEFINIES (pas generees par l'IA)."
+            "Mode démo : aucune clé GROQ_API_KEY n'est configurée. Les problèmes viennent des vrais "
+            "outils statiques ; les recommandations sont prédéfinies (elles ne sont pas générées par l'IA)."
         )
     elif mode == "disabled":
         notices.append(
-            "Analyse statique seulement: l'IA n'a pas ete utilisee et le code n'a pas ete envoye "
-            "a un service externe."
+            "Analyse statique seulement : l'IA n'a pas été utilisée et le code n'a pas été envoyé "
+            "à un service externe."
         )
     elif mode == "failed":
-        notices.append("L'IA n'a pas pu repondre: seuls les resultats des outils statiques sont affiches.")
+        notices.append("L'IA n'a pas pu répondre : seuls les résultats des outils statiques sont affichés.")
     elif mode == "skipped_too_large":
         notices.append(
-            f"Code trop long pour l'IA (maximum {settings.ai_max_chars} caracteres): "
-            "seuls les outils statiques ont ete utilises."
+            f"Code trop long pour l'IA (maximum {settings.ai_max_chars} caractères) : "
+            "seuls les outils statiques ont été utilisés."
         )
     elif mode == "live":
         notices.append(
-            "Les problemes de source 'ai' sont des suggestions POTENTIELLES de l'IA, non confirmees "
-            "par un outil statique. Verifie-les avant de modifier ton code."
+            "Les problèmes de source « ai » sont des suggestions potentielles de l'IA, non confirmées "
+            "par un outil statique. Vérifie-les avant de modifier ton code."
         )
         if analysis.language not in STATIC_LANGUAGES:
             notices.append(
-                f"Aucun outil statique n'est disponible pour {analysis.language}: tous les "
-                "resultats viennent de l'IA."
+                f"Aucun outil statique n'est disponible pour {analysis.language} : tous les "
+                "résultats viennent de l'IA."
             )
     notices += [f"Outil en erreur: {e}" for e in (tool_errors or [])]
     return notices
@@ -98,12 +100,12 @@ def _static_drafts(
             e = explanations[i]
             description = _join(
                 f.description,
-                f"Pourquoi c'est un probleme: {e.why_problematic}" if e.why_problematic else None,
+                f"Pourquoi c'est un problème : {e.why_problematic}" if e.why_problematic else None,
                 "L'IA estime que c'est probablement un faux positif." if e.likely_false_positive else None,
             )
             recommendation = _join(
                 e.recommendation,
-                f"Amelioration attendue: {e.expected_improvement}" if e.expected_improvement else None,
+                f"Amélioration attendue : {e.expected_improvement}" if e.expected_improvement else None,
             ) or None
             corrected = e.corrected_code
         drafts.append(
@@ -140,7 +142,7 @@ def _ai_drafts(code_lines: list[str], review: AIReview, static_drafts: list[dict
                 "severity": f.severity,
                 "description": _join(
                     f.description,
-                    f"Pourquoi c'est un probleme: {f.why_problematic}" if f.why_problematic else None,
+                    f"Pourquoi c'est un problème : {f.why_problematic}" if f.why_problematic else None,
                 ),
                 "line_number": f.line_number,
                 "recommendation": f.recommendation or None,
@@ -153,16 +155,33 @@ def _ai_drafts(code_lines: list[str], review: AIReview, static_drafts: list[dict
 
 
 # --- Analyse complete ---------------------------------------------------------
-def analyze_and_store(
-    db: Session,
-    user: User,
-    *,
-    code: str,
-    language: str,
-    project_name: str,
-    source_type: str,
-    use_ai: bool,
-) -> AnalysisDetail:
+def language_needs_ai_message(language: str, use_ai: bool) -> str | None:
+    """Message si ce langage ne peut PAS etre analyse dans la configuration actuelle
+    (pas d'outil statique et pas d'IA). Permet de refuser avant tout telechargement."""
+    if language in STATIC_LANGUAGES:
+        return None
+    if not use_ai:
+        return f"Aucun outil statique pour {language} : active l'IA pour analyser ce langage."
+    if not settings.groq_api_key:
+        return f"L'analyse de {language} demande l'IA : configure GROQ_API_KEY (le mode démo ne couvre que Python)."
+    return None
+
+
+@dataclass
+class AnalysisOutcome:
+    """Résultat d'une analyse, calculé SANS accès à la base (donc utilisable dans des threads)."""
+
+    drafts: list[dict]
+    mode: str
+    summary: str | None
+    tool_errors: list[str]
+    status: str
+    quality: float | None
+    security: float | None
+
+
+def compute_analysis(code: str, language: str, use_ai: bool) -> AnalysisOutcome:
+    """Outils statiques + IA (ou mode demo) + fusion + scores. Ne touche pas a la base."""
     lines = code.splitlines()
 
     # 1) Outils statiques (le code n'est jamais execute)
@@ -189,13 +208,12 @@ def analyze_and_store(
     # Sans outil statique ET sans IA, on n'a rien d'honnete a afficher
     if language not in STATIC_LANGUAGES and mode != "live":
         messages = {
-            "disabled": f"Aucun outil statique pour {language}: active l'IA pour analyser ce langage.",
-            "demo": f"L'analyse de {language} demande l'IA: configure GROQ_API_KEY (le mode demo ne couvre que Python).",
-            "skipped_too_large": f"Code trop long pour l'IA (maximum {settings.ai_max_chars} caracteres).",
-            "failed": "Le service IA n'a pas repondu: reessaie plus tard.",
+            "disabled": f"Aucun outil statique pour {language} : active l'IA pour analyser ce langage.",
+            "demo": f"L'analyse de {language} demande l'IA : configure GROQ_API_KEY (le mode démo ne couvre que Python).",
+            "skipped_too_large": f"Code trop long pour l'IA (maximum {settings.ai_max_chars} caractères).",
+            "failed": "Le service IA n'a pas répondu : réessaie plus tard.",
         }
-        code_http = 502 if mode == "failed" else 400
-        raise ValidationError(messages[mode], code_http)
+        raise ValidationError(messages[mode], 502 if mode == "failed" else 400)
 
     # 3) Fusion des resultats
     drafts = _static_drafts(lines, static_findings, review, mode)
@@ -203,33 +221,69 @@ def analyze_and_store(
         drafts += _ai_drafts(lines, review, drafts)
 
     # 4) Scores et statut
-    tools_failed = not drafts and bool(tool_errors) and mode != "live"
-    if tools_failed:
+    if not drafts and tool_errors and mode != "live":
         status, quality, security = "failed", None, None
     else:
         status = "completed"
         quality, security = compute_scores(drafts)
 
-    # 5) Sauvegarde
+    return AnalysisOutcome(
+        drafts=drafts,
+        mode=mode,
+        summary=(review.summary or None) if review else None,
+        tool_errors=tool_errors,
+        status=status,
+        quality=quality,
+        security=security,
+    )
+
+
+def store_analysis(
+    db: Session,
+    user: User,
+    outcome: AnalysisOutcome,
+    *,
+    code: str,
+    language: str,
+    project_name: str,
+    source_type: str,
+) -> Analysis:
     analysis = Analysis(
         user_id=user.id,
         project_name=project_name,
         language=language,
         source_type=source_type,
-        quality_score=quality,
-        security_score=security,
-        total_issues=len(drafts),
-        status=status,
-        ai_mode=mode,
-        summary=(review.summary or None) if review else None,
+        quality_score=outcome.quality,
+        security_score=outcome.security,
+        total_issues=len(outcome.drafts),
+        status=outcome.status,
+        ai_mode=outcome.mode,
+        summary=outcome.summary,
         source_code=code,
     )
     db.add(analysis)
     db.flush()
-    db.add_all(Finding(analysis_id=analysis.id, **d) for d in drafts)
+    db.add_all(Finding(analysis_id=analysis.id, **d) for d in outcome.drafts)
     db.commit()
     db.refresh(analysis)
-    return to_detail(analysis, tool_errors=tool_errors)
+    return analysis
+
+
+def analyze_and_store(
+    db: Session,
+    user: User,
+    *,
+    code: str,
+    language: str,
+    project_name: str,
+    source_type: str,
+    use_ai: bool,
+) -> AnalysisDetail:
+    outcome = compute_analysis(code, language, use_ai)
+    analysis = store_analysis(
+        db, user, outcome, code=code, language=language, project_name=project_name, source_type=source_type
+    )
+    return to_detail(analysis, tool_errors=outcome.tool_errors)
 
 
 # --- Conversion vers les schemas de reponse -----------------------------------

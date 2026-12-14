@@ -13,18 +13,18 @@ export function AppLayout() {
   return (
     <div className="flex min-h-full">
       {/* Barre laterale (ordinateur) */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-line lg:block">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-line bg-surface lg:block">
         <Sidebar />
       </aside>
 
       {/* Barre du haut + tiroir (mobile) */}
-      <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between border-b border-line bg-ink-900/90 px-4 py-3 backdrop-blur lg:hidden">
+      <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between border-b border-line bg-surface px-4 py-3 lg:hidden">
         <Brand />
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Ouvrir le menu"
-          className="rounded-lg p-2 text-slate-300 hover:bg-ink-800"
+          className="rounded-lg p-2 text-fg-muted hover:bg-surface-2"
         >
           <Menu className="size-5" aria-hidden="true" />
         </button>
@@ -34,15 +34,15 @@ export function AppLayout() {
           <button
             type="button"
             aria-label="Fermer le menu"
-            className="animate-fade-in absolute inset-0 bg-black/60"
+            className="animate-fade-in absolute inset-0 bg-black/40"
             onClick={() => setOpen(false)}
           />
-          <div className="animate-fade-in absolute inset-y-0 left-0 w-72 border-r border-line shadow-2xl">
+          <div className="animate-fade-in absolute inset-y-0 left-0 w-72 border-r border-line bg-surface shadow-pop">
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Fermer le menu"
-              className="absolute right-3 top-4 z-10 rounded-lg p-2 text-slate-400 hover:bg-ink-800"
+              className="absolute right-3 top-4 z-10 rounded-lg p-2 text-fg-muted hover:bg-surface-2"
             >
               <X className="size-5" aria-hidden="true" />
             </button>
