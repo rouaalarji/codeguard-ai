@@ -24,20 +24,49 @@ Plateforme de revue de code avec IA + analyse statique (Ruff, Bandit).
 - [x] Jour 19: pages Depots GitHub, fichiers d'un depot, Pull Requests, revue d'une PR
 - [x] Jour 20: rapports Markdown et PDF (analyses et revues de Pull Request)
 - [x] Jour 21: page Parametres (profil, theme clair/sombre, couleur d'accent, GitHub, preferences) + corrections
-- [ ] Semaine 4: Docker complet (front + back), isolation des analyseurs, finition, README, demo
+- [x] Jour 22: Docker complet (PostgreSQL + backend + interface servie par nginx), `docker compose up --build`
+- [x] Jour 23: test "machine propre" (script de test de bout en bout, mise a niveau d'une ancienne base, donnees d'exemple)
+- [ ] Jours 24-28: isolation des analyseurs, tests, finition, README final et demonstration
 
-## Lancer (avec Docker)
+## Lancer avec Docker (toute l'application)
 ```bash
-cp .env.example .env      # puis change SECRET_KEY et POSTGRES_PASSWORD
+cp .env.example .env      # facultatif pour essayer; change SECRET_KEY et POSTGRES_PASSWORD pour de vrai
 docker compose up --build
-# API: http://localhost:8000   Swagger: http://localhost:8000/docs
 ```
+La premiere construction prend quelques minutes. Ensuite:
+
+| Adresse | Contenu |
+|---|---|
+| http://localhost:8080 | L'application (interface servie par nginx, API proxifiee sur `/api`) |
+| http://localhost:8000/docs | Documentation de l'API (Swagger), accessible seulement depuis cet ordinateur |
+
+Pour explorer l'application avec des donnees (compte de demonstration + 7 analyses reelles):
+```bash
+docker compose exec backend python -m app.scripts.seed_demo
+# Email: demo@example.com   Mot de passe: Demo-Pass-2026   (ne jamais utiliser en production)
+```
+
+Verifier que tout fonctionne (13 verifications, Python seulement, aucun code envoye a une IA):
+```bash
+python scripts/smoke_test.py
+```
+
+Architecture Docker:
+- `db`: PostgreSQL 16, **aucun port publie** (seul le backend peut le joindre), donnees dans le volume `pgdata`.
+- `backend`: FastAPI, utilisateur sans droits, `no-new-privileges`, toutes les capacites Linux retirees,
+  surveille par un healthcheck qui verifie aussi la base.
+- `frontend`: construction Node 22, puis nginx (en-tetes de securite, cache long des fichiers generes,
+  repli vers `index.html` pour React Router, delai de 330 s pour les revues de Pull Request).
+- La base d'une ancienne version est mise a niveau automatiquement au demarrage (colonnes ajoutees, rien n'est perdu).
+
+Commandes utiles: `docker compose logs -f backend` (journaux), `docker compose down` (arreter),
+`docker compose down -v` (arreter ET effacer la base).
 
 ## Lancer sans Docker (developpement)
 ```bash
 cd backend
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 # Base de donnees rapide pour tester (SQLite):
 export DATABASE_URL=sqlite:///./dev.db               # Windows PowerShell: $env:DATABASE_URL="sqlite:///./dev.db"
 uvicorn app.main:app --reload
@@ -54,7 +83,7 @@ Autres commandes: `npm test` (124 tests), `npm run build`, `npm run typecheck`.
 
 ## Tests
 ```bash
-cd backend && pytest -q      # 172 tests
+cd backend && pip install -r requirements-dev.txt && pytest -q   # 183 tests
 cd frontend && npm test      # 124 tests
 ```
 

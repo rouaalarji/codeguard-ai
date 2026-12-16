@@ -1,31 +1,53 @@
+# Lancer toute l'application:   docker compose up --build
+# Interface:                    http://localhost:8080
+# Documentation de l'API:       http://localhost:8000/docs
+name: codeguard-ai
+
 services:
   db:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-codeguard}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-codeguard}
       POSTGRES_DB: ${POSTGRES_DB:-codeguard}
-    ports:
-      - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    # Aucun port publie: seule l'application (reseau Docker interne) peut joindre la base
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-codeguard}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-codeguard} -d ${POSTGRES_DB:-codeguard}"]
       interval: 5s
       timeout: 5s
       retries: 10
 
   backend:
     build: ./backend
+    restart: unless-stopped
     env_file:
-      - .env
+      - path: .env
+        required: false # le fichier .env est facultatif (valeurs par defaut pour essayer)
     environment:
       DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-codeguard}:${POSTGRES_PASSWORD:-codeguard}@db:5432/${POSTGRES_DB:-codeguard}
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000" # documentation Swagger; accessible seulement depuis cet ordinateur
     depends_on:
       db:
         condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
 
 volumes:
   pgdata:
